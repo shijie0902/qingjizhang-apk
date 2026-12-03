@@ -1310,6 +1310,21 @@
     img.src = dataUrl;
   }
 
+  function collectOcrWords(blocks) {
+    var out = [];
+    function walk(list) {
+      if (!list || !list.length) return;
+      for (var i = 0; i < list.length; i++) {
+        var b = list[i];
+        if (!b) continue;
+        if (b.text && b.bbox) out.push(b);
+        walk(b.blocks); walk(b.paragraphs); walk(b.lines); walk(b.words);
+      }
+    }
+    walk(blocks);
+    return out;
+  }
+
   function sheetOcr() {
     var st = ui.form.ocrStatus || 'idle';
     var html = '<div class="sheet-title">截图记账</div>' +
@@ -1370,7 +1385,7 @@
     }).then(function (res) {
       var text = res && res.data && res.data.text ? res.data.text : '';
       ui.form.ocrText = text;
-      var r = C.parseOcrText(text);
+      var r = C.parseOcrText(text, { words: collectOcrWords(res && res.data && res.data.blocks) });
       ui.form.ocrResult = r;
       ui.form.ocrEditAmount = r.amountYuan || '';
       ui.form.ocrEditNote = r.merchant || '';

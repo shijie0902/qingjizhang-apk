@@ -873,12 +873,31 @@
   }
 
   /* ============ 截图 OCR 文字 -> 记账字段 ============ */
-  function parseOcrText(text) {
+  function parseOcrText(text, meta) {
     var s = String(text || '').replace(/\r/g, '').replace(/[−–—－]/g, '-');
     var lines = s.split('\n').map(function (x) { return x.trim(); }).filter(function (x) { return !!x; });
     var joined = lines.join(' ').replace(/(\d)\s+(?=\d)/g, '$1');
 
     function pickAmount() {
+      /* 优先用 OCR 词框：大号金额的字高明显大于条码/小字，避免抓错金额 */
+      var words = meta && meta.words ? meta.words : [];
+      var cands = [];
+      for (var w = 0; w < words.length; w++) {
+        var raw = String(words[w] && words[w].text || '').replace(/[−–—－]/g, '-').replace(/\s/g, '');
+        var m0 = raw.match(/[¥￥]?(-?\d[\d,]*\.\d{2})/);
+        if (!m0) continue;
+        var v0 = Math.abs(Number(m0[1].replace(/,/g, '')));
+        if (!isFinite(v0) || v0 <= 0) continue;
+        var b = words[w].bbox || {};
+        var h = Math.max(0, (b.y1 || 0) - (b.y0 || 0));
+        var conf = typeof words[w].confidence === 'number' ? words[w].confidence : 0;
+        var bonus = /-/.test(raw) ? 5 : 0;
+        cands.push({ v: v0, score: h + conf / 20 + bonus });
+      }
+      if (cands.length) {
+        cands.sort(function (a, b) { return b.score - a.score; });
+        return cands[0].v;
+      }
       var pats = [
         /(?:实付金额|实付|支付金额|付款金额|交易金额|金额合计|合计|金额|支付)[^0-9\-]{0,10}(-?\d[\d,]*\.\d{2})/,
         /[¥￥]\s*(-?\d[\d,]*\.\d{2})/,
