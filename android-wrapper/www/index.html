@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#FF9F0A">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="轻记账">
+  <meta name="description" content="移动端优先的个人记账工具，本地优先、离线可用。">
+  <title>轻记账 · 个人收支管理</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div id="offlineBanner" class="offline-banner hidden">当前离线，记录会保存在本机，联网后可同步</div>
+
+  <div id="loading" class="loading-screen">
+    <div class="loading-logo">轻</div>
+    <div class="loading-text">正在加载账本…</div>
+  </div>
+
+  <div id="app" class="app hidden"></div>
+  <div id="modalRoot"></div>
+
+  <script src="js/core.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
