@@ -16,31 +16,42 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
         with:
           node-version: '24'
 
-      - run: npm install
+      - name: Install Capacitor 6
+        run: npm install @capacitor/core@6.2.4 @capacitor/cli@6.2.4 @capacitor/android@6.2.4 --save-exact
 
-      - uses: actions/setup-java@v4
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;37.0.0"
 
-      - run: npx cap add android
+      - name: Ensure Android SDK 34
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
-      - run: npx cap sync android
+      - name: Add Android platform
+        run: npx cap add android
 
-      - run: |
+      - name: Sync web assets
+        run: npx cap sync android
+
+      - name: Build APK
+        run: |
           chmod +x android/gradlew
-          cd android && ./gradlew assembleDebug --no-daemon
+          cd android
+          ./gradlew assembleDebug --no-daemon
 
-      - uses: softprops/action-gh-release@v2
+      - name: Publish APK
+        uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.0
           name: 轻记账 Android APK
