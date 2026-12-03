@@ -872,6 +872,84 @@
     return null;
   }
 
+  /* ============ 截图 OCR 文字 -> 记账字段 ============ */
+  function parseOcrText(text) {
+    var s = String(text || '').replace(/\r/g, '');
+    var lines = s.split('\n').map(function (x) { return x.trim(); }).filter(function (x) { return !!x; });
+    var joined = lines.join(' ');
+
+    function pickAmount() {
+      var pats = [
+        /(?:实付|支付金额|付款金额|交易金额|金额合计|合计|金额|支付)[^0-9\-]{0,10}(-?\d[\d,]*\.\d{2})/,
+        /[¥￥]\s*(-?\d[\d,]*\.\d{2})/,
+        /(-?\d[\d,]*\.\d{2})/
+      ];
+      for (var i = 0; i < pats.length; i++) {
+        var m = joined.match(pats[i]);
+        if (m && m[1]) {
+          var v = Math.abs(Number(m[1].replace(/,/g, '')));
+          if (isFinite(v) && v > 0) return v;
+        }
+      }
+      return 0;
+    }
+
+    function pickMerchant() {
+      var pats = [
+        /(?:商户名称|商家名称|收款方|交易对方|商户|商家)[:：\s]*([\u4e00-\u9fa5A-Za-z0-9·（）()]{2,24})/,
+        /(?:支付给|付款给|消费于)[:：\s]*([\u4e00-\u9fa5A-Za-z0-9·（）()]{2,24})/
+      ];
+      for (var i = 0; i < pats.length; i++) {
+        var m = s.match(pats[i]);
+        if (m && m[1]) return m[1].trim();
+      }
+      for (var j = 0; j < lines.length; j++) {
+        var line = lines[j];
+        if (/^[\u4e00-\u9fa5A-Za-z][\u4e00-\u9fa5A-Za-z0-9· ]{1,20}$/.test(line) &&
+            !/金额|时间|订单|支付|成功|状态|日期|交易/.test(line)) return line.trim();
+      }
+      return '';
+    }
+
+    function pickDate() {
+      var now = new Date();
+      var h = now.getHours(), mi = now.getMinutes();
+      var tm = joined.match(/(\d{1,2}):(\d{2})/);
+      if (tm) { h = Number(tm[1]); mi = Number(tm[2]); }
+      var m = joined.match(/(20\d{2})[-/年.](\d{1,2})[-/月.](\d{1,2})/);
+      if (m) {
+        var ts = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), h, mi, 0, 0).getTime();
+        if (isFinite(ts)) return ts;
+      }
+      if (/昨天/.test(joined)) {
+        var y = new Date(Date.now() - 86400000);
+        return new Date(y.getFullYear(), y.getMonth(), y.getDate(), h, mi, 0, 0).getTime();
+      }
+      if (/今天/.test(joined)) {
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, mi, 0, 0).getTime();
+      }
+      return 0;
+    }
+
+    var amountYuan = pickAmount();
+    var amountCents = amountYuan ? Math.round(amountYuan * 100) : 0;
+    var type = 'expense';
+    if (/退款成功|已收款|收款成功|收入|转入|红包收入/.test(joined)) type = 'income';
+    else if (/支出|付款|支付成功|消费|转账|已支付/.test(joined)) type = 'expense';
+    var merchant = pickMerchant();
+    var occurredAt = pickDate();
+    var guess = autoCategory((merchant ? merchant + ' ' : '') + joined, type);
+    return {
+      amountYuan: amountYuan ? amountYuan.toFixed(2) : '',
+      amountCents: amountCents,
+      type: type,
+      merchant: merchant,
+      occurredAt: occurredAt,
+      categoryId: guess ? guess.id : null,
+      categoryName: guess ? guess.name : ''
+    };
+  }
+
   /* ============ 微信 / 支付宝 / 美团 / 抖音 / 京东账单解析 ============ */
   /* 自动识别来源：wechat / alipay / meituan / douyin / jd / generic */
   function detectBillFormat(text) {
@@ -1221,6 +1299,7 @@
     AUTO_RULES: AUTO_RULES,
     PLATFORM_CATEGORY_MAP: PLATFORM_CATEGORY_MAP,
     autoCategory: autoCategory,
+    parseOcrText: parseOcrText,
     findCategoryByName: findCategoryByName,
     detectBillFormat: detectBillFormat,
     parseBillText: parseBillText,

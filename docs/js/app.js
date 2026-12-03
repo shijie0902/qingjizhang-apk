@@ -579,6 +579,9 @@
       keypadHTML() +
     '</div>';
 
+    html += '<button class="ghost-btn" style="width:100%;margin-top:8px" data-action="openOcr">截图记账 · 上传支付截图自动识别</button>' +
+      '<input type="file" id="ocrFile" accept="image/*" style="display:none">';
+
     /* 模板快捷记账 */
     var templates = C.activeList(uid, 'templates').filter(function (t) { return t.type === d.type; });
     if (templates.length) {
@@ -1239,6 +1242,130 @@
     openSheet(html, true);
   }
 
+  /* ---------- 截图记账 OCR ---------- */
+  var OCR_CDNS = [
+    'https://cdn.jsdelivr.net/npm/tesseract.js@6/dist/tesseract.min.js',
+    'https://unpkg.com/tesseract.js@6/dist/tesseract.min.js'
+  ];
+
+  function loadOcrScript(list, idx, done) {
+    if (idx >= list.length) { done(new Error('识别引擎加载失败，请检查网络')); return; }
+    var s = document.createElement('script');
+    s.src = list[idx];
+    s.onload = function () { done(null); };
+    s.onerror = function () { loadOcrScript(list, idx + 1, done); };
+    document.head.appendChild(s);
+  }
+
+  function getOcrWorker(onProgress) {
+    if (ui.ocrWorker) return Promise.resolve(ui.ocrWorker);
+    return new Promise(function (resolve, reject) {
+      function create() {
+        try {
+          window.Tesseract.createWorker('chi_sim+eng', 1, {
+            logger: function (m) { if (onProgress) onProgress(m); }
+          }).then(function (w) {
+            ui.ocrWorker = w;
+            resolve(w);
+          }).catch(reject);
+        } catch (e) { reject(e); }
+      }
+      if (window.Tesseract && window.Tesseract.createWorker) create();
+      else loadOcrScript(OCR_CDNS, 0, function (err) { if (err) reject(err); else create(); });
+    });
+  }
+
+  function sheetOcr() {
+    var st = ui.form.ocrStatus || 'idle';
+    var html = '<div class="sheet-title">截图记账</div>' +
+      '<div class="notice" style="margin-top:0">图片只在本机浏览器识别，不会上传。首次使用需联网下载中文识别模型，之后会缓存。</div>';
+    if (ui.form.ocrImage) html += '<img class="ocr-img" src="' + ui.form.ocrImage + '">';
+    if (st === 'idle') {
+      html += '<button class="primary-btn" style="width:100%;margin-top:12px" data-action="startOcr">开始识别</button>' +
+        '<button class="ghost-btn" style="width:100%;margin-top:8px" data-action="openOcr">重新选择截图</button>';
+    } else if (st === 'loading') {
+      html += '<div class="notice" id="ocrProgressText">' + C.esc(ui.form.ocrProgress || '正在准备识别…') + '</div>';
+    } else if (st === 'error') {
+      html += '<div class="notice" style="color:var(--expense)">识别失败：' + C.esc(ui.form.ocrError || '未知错误') + '</div>' +
+        '<button class="primary-btn" style="width:100%;margin-top:12px" data-action="startOcr">重试</button>' +
+        '<button class="ghost-btn" style="width:100%;margin-top:8px" data-action="openOcr">重新选择截图</button>';
+    } else if (st === 'done') {
+      var r = ui.form.ocrResult || {};
+      html += '<div class="field"><label>识别到的金额（元）</label><input data-form-field="ocrEditAmount" value="' + C.esc(ui.form.ocrEditAmount || '') + '" inputmode="decimal"></div>' +
+        '<div class="field"><label>商户 / 备注</label><input data-form-field="ocrEditNote" maxlength="50" value="' + C.esc(ui.form.ocrEditNote || '') + '"></div>' +
+        '<div class="field"><label>类型</label><select data-form-field="ocrEditType">' +
+          opt('expense', '支出', ui.form.ocrEditType || r.type) + opt('income', '收入', ui.form.ocrEditType || r.type) + '</select></div>' +
+        '<div class="field"><label>日期时间</label><input type="datetime-local" data-form-field="ocrEditDate" value="' + toLocalInput(ui.form.ocrEditDate || r.occurredAt || Date.now()) + '"></div>' +
+        '<div class="cat-hint">自动分类：' + C.esc(r.categoryName || '未识别，保存时按备注再判断') + '</div>' +
+        '<textarea class="ocr-textarea" readonly>' + C.esc(ui.form.ocrText || '') + '</textarea>' +
+        '<button class="primary-btn" style="width:100%;margin-top:12px" data-action="applyOcr">采用并填入记账</button>' +
+        '<button class="ghost-btn" style="width:100%;margin-top:8px" data-action="openOcr">换一张截图</button>';
+    }
+    html += '<button class="sheet-btn cancel" style="margin-top:8px" data-action="closeSheet">关闭</button>';
+    openSheet(html, true);
+  }
+
+  function runOcr() {
+    if (!ui.form.ocrImage) return;
+    ui.form.ocrStatus = 'loading';
+    ui.form.ocrProgress = '正在加载识别引擎…';
+    sheetOcr();
+    getOcrWorker(function (m) {
+      var status = m && m.status ? String(m.status) : '';
+      var p = m && typeof m.progress === 'number' ? Math.round(m.progress * 100) : 0;
+      var txt = '正在加载识别资源…';
+      if (status.indexOf('recognizing') >= 0) txt = '识别文字中 ' + p + '%';
+      else if (status.indexOf('language') >= 0) txt = '加载中文字库…';
+      else if (status.indexOf('wasm') >= 0 || status.indexOf('core') >= 0) txt = '加载识别核心…';
+      ui.form.ocrProgress = txt;
+      var el = document.getElementById('ocrProgressText');
+      if (el) el.textContent = txt;
+    }).then(function (worker) {
+      ui.form.ocrProgress = '正在识别截图…';
+      var el = document.getElementById('ocrProgressText');
+      if (el) el.textContent = ui.form.ocrProgress;
+      return worker.recognize(ui.form.ocrImage);
+    }).then(function (res) {
+      var text = res && res.data && res.data.text ? res.data.text : '';
+      ui.form.ocrText = text;
+      var r = C.parseOcrText(text);
+      ui.form.ocrResult = r;
+      ui.form.ocrEditAmount = r.amountYuan || '';
+      ui.form.ocrEditNote = r.merchant || '';
+      ui.form.ocrEditType = r.type || 'expense';
+      ui.form.ocrEditDate = r.occurredAt || Date.now();
+      ui.form.ocrStatus = 'done';
+      sheetOcr();
+    }).catch(function (err) {
+      ui.form.ocrStatus = 'error';
+      ui.form.ocrError = err && err.message ? err.message : String(err);
+      sheetOcr();
+    });
+  }
+
+  function applyOcr() {
+    var r = ui.form.ocrResult || {};
+    var amount = C.yuanToCents(ui.form.ocrEditAmount || '0');
+    if (!isFinite(amount) || amount <= 0) { toast('请输入有效金额'); return; }
+    var type = ui.form.ocrEditType === 'income' ? 'income' : 'expense';
+    var note = String(ui.form.ocrEditNote || '').trim().slice(0, 50);
+    var occurred = ui.form.ocrEditDate;
+    if (typeof occurred === 'string') occurred = new Date(occurred.replace(' ', 'T')).getTime();
+    if (!isFinite(occurred) || occurred <= 0) occurred = Date.now();
+    ui.addMode = type;
+    ui.expr = C.centsToYuan(amount).replace(/,/g, '');
+    ui.draft.type = type;
+    ui.draft.amountCents = amount;
+    ui.draft.note = note;
+    ui.draft.occurredAt = occurred;
+    var guess = C.autoCategory(note, type);
+    if (guess) ui.draft.categoryId = guess.id;
+    closeSheet();
+    ui.tab = 'add';
+    render();
+    toast('已填入记账页，核对后保存');
+  }
+
   function sheetImport() {
     var source = ui.form.importSource || 'auto';
     var autoOn = ui.form.autoClassify !== false;
@@ -1466,6 +1593,14 @@
       ui.tab = tab; ui.swipeOpenId = null; render(); return;
     }
     if (a === 'goAdd') { resetDraft('expense'); ui.tab = 'add'; render(); return; }
+    if (a === 'openOcr') {
+      ui.form.ocrStatus = 'idle'; ui.form.ocrImage = null;
+      ui.form.ocrText = ''; ui.form.ocrResult = null;
+      ui.form.ocrError = ''; ui.form.ocrProgress = '';
+      document.getElementById('ocrFile').click(); return;
+    }
+    if (a === 'startOcr') { runOcr(); return; }
+    if (a === 'applyOcr') { applyOcr(); return; }
     if (a === 'prevMonth') { ui.month = shiftMonth(ui.month, -1); syncSelectedDay(); render(); return; }
     if (a === 'nextMonth') { ui.month = shiftMonth(ui.month, 1); syncSelectedDay(); render(); return; }
     if (a === 'selectDay') { ui.selectedDay = el.getAttribute('data-date'); render(); return; }
@@ -1960,6 +2095,23 @@
       ui.draft[draftField] = v;
       if (draftField === 'occurredAt') refreshDateHint();
       if (draftField === 'currency') render();
+      return;
+    }
+    if (el.id === 'ocrFile') {
+      var of = el.files && el.files[0];
+      if (!of) return;
+      if (of.size > 8 * 1024 * 1024) { toast('截图请小于 8MB'); return; }
+      var ord = new FileReader();
+      ord.onload = function () {
+        ui.form.ocrImage = String(ord.result);
+        ui.form.ocrStatus = 'idle';
+        ui.form.ocrText = '';
+        ui.form.ocrResult = null;
+        ui.form.ocrError = '';
+        ui.form.ocrProgress = '';
+        sheetOcr();
+      };
+      ord.readAsDataURL(of);
       return;
     }
     if (el.id === 'attachmentInput') {
