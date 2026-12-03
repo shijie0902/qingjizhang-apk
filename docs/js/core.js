@@ -93,11 +93,11 @@
      顺序即优先级，靠前的先匹配；命中多个时取第一个。 */
   var AUTO_RULES = {
     expense: [
-      { name: '餐饮', words: ['餐饮', '餐厅', '饭店', '美食', '外卖', '美团', '饿了么', '肯德基', '麦当劳', '星巴克', '瑞幸', '奶茶', '咖啡', '茶', '火锅', '烧烤', '小吃', '早餐', '午餐', '晚餐', '食品', '生鲜', '盒马', '永辉', ' restaurant', 'food'] },
+      { name: '餐饮', words: ['餐饮', '餐厅', '饭店', '美食', '外卖', '美团', '美团外卖', '大众点评', '抖音团购', '团购', '到店', '饿了么', '肯德基', '麦当劳', '星巴克', '瑞幸', '奶茶', '咖啡', '茶', '火锅', '烧烤', '小吃', '早餐', '午餐', '晚餐', '食品', '生鲜', '盒马', '永辉', ' restaurant', 'food'] },
       { name: '交通', words: ['交通', '出行', '滴滴', '出租', '打车', '高德', '曹操', '地铁', '公交', '骑行', '共享单车', '加油', '中石化', '中石油', '停车', '高速', 'ETC', '高铁', '火车', '12306', '机票', '航空', '携程', '去哪儿', '油费'] },
-      { name: '购物', words: ['购物', '淘宝', '天猫', '京东', '拼多多', '唯品会', '苏宁', '商场', '超市', '便利店', '服饰', '服装', '优衣库', '耐克', '阿迪', '数码', '手机', '家电', '拼购'] },
+      { name: '购物', words: ['购物', '淘宝', '天猫', '京东', '京东商城', '拼多多', '唯品会', '苏宁', '抖店', '抖音商城', '抖音电商', '商场', '超市', '便利店', '服饰', '服装', '优衣库', '耐克', '阿迪', '数码', '手机', '家电', '拼购'] },
       { name: '居家', words: ['居家', '房租', '租金', '物业', '水费', '电费', '燃气', '水电', '家居', '宜家', '家具', '装修', '建材', '家政'] },
-      { name: '娱乐', words: ['娱乐', '电影', '影院', '游戏', 'KTV', '旅游', '酒店', '民宿', '爱奇艺', '腾讯视频', '优酷', '网易云', '音乐', '演唱会', '门票', 'Steam', '健身', '运动'] },
+      { name: '娱乐', words: ['娱乐', '电影', '影院', '电影演出', '演出', '游戏', 'KTV', '旅游', '酒店', '民宿', '爱奇艺', '腾讯视频', '优酷', '网易云', '音乐', '演唱会', '门票', '抖音', '快手', '直播', 'Steam', '健身', '运动'] },
       { name: '医疗', words: ['医疗', '医院', '药店', '药房', '诊所', '体检', '挂号', '健康', '口腔', '眼科', '疫苗', '看病'] },
       { name: '教育', words: ['教育', '学费', '培训', '书店', '图书', '课程', '考试', '学校', '学习', '网课', '知识付费'] },
       { name: '通信', words: ['通信', '中国移动', '中国联通', '中国电信', '话费', '宽带', '流量', '充值中心', '手机费'] },
@@ -106,8 +106,8 @@
     ],
     income: [
       { name: '工资', words: ['工资', '薪资', '月薪', '劳务', '薪酬'] },
-      { name: '奖金', words: ['奖金', '年终奖', '绩效', '提成'] },
-      { name: '兼职', words: ['兼职', '稿费', '副业', '外快'] },
+      { name: '奖金', words: ['奖金', '年终奖', '绩效', '提成', '创作者激励', '激励计划'] },
+      { name: '兼职', words: ['兼职', '稿费', '副业', '外快', '创作者分成', '星图', '广告结算', '带货佣金', '销售收入', '货款'] },
       { name: '理财收益', words: ['理财', '收益', '利息', '基金', '股票', '分红', '余额宝', '零钱通'] },
       { name: '红包', words: ['红包', '领取红包', '红包收入'] },
       { name: '报销', words: ['报销', '退款', '退回', '返还'] }
@@ -129,6 +129,15 @@
     '投资理财': '理财收益', '理财': '理财收益',
     '工资劳务': '工资', '工资': '工资',
     '奖金': '奖金', '兼职收入': '兼职', '报销': '报销', '红包': '红包',
+    /* 美团 / 抖音 / 京东 */
+    '美团': '餐饮', '美团外卖': '餐饮', '美团外卖订单': '餐饮', '外卖': '餐饮',
+    '大众点评': '餐饮', '到店餐饮': '餐饮', '团购': '餐饮', '本地生活服务': '餐饮',
+    '酒店住宿': '娱乐', '电影演出': '娱乐', '共享单车': '交通', '骑行': '交通', '打车': '交通',
+    '抖音': '娱乐', '直播消费': '娱乐', '虚拟礼物': '娱乐', '知识付费': '教育',
+    '电商购物': '购物', '抖音商城': '购物', '抖音电商': '购物',
+    '创作者分成': '兼职', '星图广告结算': '兼职', '带货佣金': '兼职', '创作者激励': '奖金',
+    '网购': '购物', '电脑办公': '购物', '京东平台商户': '购物', '京东物流': '购物', '先享后付': '购物',
+    '交易': '', '退款': '报销', '充值/提现': '', '扣除交易手续费': '', '退还交易手续费': '',
     '其他': '', '其它': '', '未分类': '', '不分收支': ''
   };
 
@@ -863,12 +872,16 @@
     return null;
   }
 
-  /* ============ 微信 / 支付宝账单解析 ============ */
-  /* 自动识别来源：wechat / alipay / generic */
+  /* ============ 微信 / 支付宝 / 美团 / 抖音 / 京东账单解析 ============ */
+  /* 自动识别来源：wechat / alipay / meituan / douyin / jd / generic */
   function detectBillFormat(text) {
     var s = String(text || '');
     if (s.indexOf('微信支付账单明细') >= 0 || s.indexOf('微信支付') >= 0 && s.indexOf('交易单号') >= 0) return 'wechat';
     if (s.indexOf('支付宝') >= 0 && (s.indexOf('交易订单号') >= 0 || s.indexOf('商家订单号') >= 0 || s.indexOf('电子客户回单') >= 0)) return 'alipay';
+    if (s.indexOf('京东') >= 0 && (s.indexOf('交易时间') >= 0 || s.indexOf('账户流水') >= 0 || s.indexOf('商户订单号') >= 0)) return 'jd';
+    if (s.indexOf('抖音') >= 0 && (s.indexOf('记账时间') >= 0 || s.indexOf('资金流水单号') >= 0 || s.indexOf('收支金额') >= 0)) return 'douyin';
+    if (s.indexOf('记账时间') >= 0 && s.indexOf('收支类型') >= 0 && s.indexOf('收支金额') >= 0) return 'douyin';
+    if (s.indexOf('美团') >= 0 && (s.indexOf('交易时间') >= 0 || s.indexOf('订单号') >= 0 || s.indexOf('账单') >= 0)) return 'meituan';
     if (s.indexOf('交易时间') >= 0 && s.indexOf('收/支') >= 0) return 'wechat';
     if (s.indexOf('交易创建时间') >= 0 && s.indexOf('收/支') >= 0) return 'alipay';
     return 'generic';
@@ -887,15 +900,21 @@
     var rows = parseCSV(text);
     if (!rows.length) return { format: fmt, rows: [], message: '文件为空' };
 
-    /* 找到真正的表头行：包含"交易时间"或"交易创建时间"且包含"收/支" */
-    var headerIdx = -1;
-    for (var i = 0; i < Math.min(rows.length, 40); i++) {
-      var joined = rows[i].join(' ');
-      if ((joined.indexOf('交易时间') >= 0 || joined.indexOf('交易创建时间') >= 0) && joined.indexOf('收/支') >= 0) {
-        headerIdx = i; break;
-      }
+    /* 找到真正的表头行：兼容微信/支付宝/美团/抖音/京东多种表头 */
+    function looksLikeHeader(cells) {
+      if (!cells || cells.length < 3) return false;
+      var joined = cells.join(' ');
+      if (joined.indexOf('---') >= 0) return false;
+      var hasTime = /交易时间|交易创建时间|记账时间|订单创建时间|付款时间|时间/.test(joined);
+      var hasAmount = /金额|发生额|收支金额|收入金额|支出金额/.test(joined);
+      var hasType = /收\s*\/\s*支|收支类型|收支方向|收支/.test(joined);
+      return hasTime && (hasAmount || hasType);
     }
-    if (headerIdx < 0) return { format: fmt, rows: [], message: '未找到账单表头（需含「交易时间」「收/支」列）' };
+    var headerIdx = -1;
+    for (var i = 0; i < Math.min(rows.length, 60); i++) {
+      if (looksLikeHeader(rows[i])) { headerIdx = i; break; }
+    }
+    if (headerIdx < 0) return { format: fmt, rows: [], message: '未找到账单表头（需含时间列和金额/收支列）' };
 
     var header = rows[headerIdx].map(function (x) { return String(x).trim(); });
     function col(names) {
@@ -906,19 +925,21 @@
       }
       return -1;
     }
-    var ciTime = col(['交易时间', '交易创建时间', '时间']);
-    var ciType = col(['收/支', '收支', '收 / 支']);
-    var ciAmount = col(['金额(元)', '金额（元）', '金额', '发生额']);
-    var ciParty = col(['交易对方', '对方', '商户']);
-    var ciProduct = col(['商品', '商品说明', '商品名称', '商品名']);
-    var ciCategory = col(['交易分类']);
-    var ciStatus = col(['当前状态', '交易状态', '状态']);
-    var ciBillNo = col(['交易单号', '交易订单号', '交易号']);
-    var ciNote = col(['备注']);
-    var ciPayType = col(['支付方式', '收/付款方式']);
+    var ciTime = col(['交易时间', '交易创建时间', '记账时间', '订单创建时间', '付款时间', '时间', '账单日期']);
+    var ciType = col(['收/支', '收 / 支', '收支', '收支类型', '收支方向']);
+    var ciAmount = col(['金额(元)', '金额（元）', '金额', '收支金额(元)', '收支金额（元）', '收支金额', '发生额', '实付金额', '订单金额']);
+    var ciIncome = col(['收入金额(元)', '收入金额（元）', '收入金额']);
+    var ciExpense = col(['支出金额(元)', '支出金额（元）', '支出金额']);
+    var ciParty = col(['交易对方', '对方', '商户', '商户名称', '商家名称', '收款方']);
+    var ciProduct = col(['商品', '商品说明', '商品名称', '商品名', '业务名称', '交易类型']);
+    var ciCategory = col(['交易分类', '业务名称', '业务类型', '交易类型', '平台分类']);
+    var ciStatus = col(['当前状态', '交易状态', '订单状态', '状态']);
+    var ciBillNo = col(['交易单号', '交易订单号', '交易号', '订单号', '资金流水单号', '抖音支付订单号', '商户订单号']);
+    var ciNote = col(['备注', '交易备注']);
+    var ciPayType = col(['支付方式', '收/付款方式', '账户类型', '余额类型']);
 
-    if (ciTime < 0 || ciAmount < 0) {
-      return { format: fmt, rows: [], message: '表头缺少「交易时间」或「金额」列' };
+    if (ciTime < 0 || (ciAmount < 0 && ciIncome < 0 && ciExpense < 0)) {
+      return { format: fmt, rows: [], message: '表头缺少时间列或金额列' };
     }
 
     var out = [];
@@ -929,14 +950,28 @@
       if (!timeStr || timeStr.indexOf('---') >= 0) continue;
       var typeRaw = ciType >= 0 ? String(row[ciType] || '').trim() : '';
       var statusRaw = ciStatus >= 0 ? String(row[ciStatus] || '').trim() : '';
-      var amountRaw = cleanAmount(ciAmount >= 0 ? row[ciAmount] : '');
-      var cents = yuanToCents(amountRaw);
-      if (!isFinite(cents) || cents <= 0) cents = Math.abs(cents);
+      var cents = 0;
+      var typeFromAmount = '';
+      if (ciIncome >= 0 || ciExpense >= 0) {
+        /* 京东商家流水：收入金额 / 支出金额 分列 */
+        var inCents = ciIncome >= 0 ? Math.abs(yuanToCents(cleanAmount(row[ciIncome]))) : 0;
+        var outCents = ciExpense >= 0 ? Math.abs(yuanToCents(cleanAmount(row[ciExpense]))) : 0;
+        if (!isFinite(inCents)) inCents = 0;
+        if (!isFinite(outCents)) outCents = 0;
+        if (inCents > 0) { cents = inCents; typeFromAmount = 'income'; }
+        else if (outCents > 0) { cents = outCents; typeFromAmount = 'expense'; }
+      } else {
+        var amountRaw = cleanAmount(ciAmount >= 0 ? row[ciAmount] : '');
+        cents = yuanToCents(amountRaw);
+        if (!isFinite(cents)) cents = 0;
+        cents = Math.abs(cents);
+      }
 
       /* 中性交易 / 失败交易不计入 */
-      var isIncome = typeRaw.indexOf('收入') >= 0;
-      var isExpense = typeRaw.indexOf('支出') >= 0;
-      var neutral = /不计收支|中性|不涉及/.test(typeRaw) || typeRaw === '/' || typeRaw === '';
+      var isIncome = typeRaw.indexOf('收入') >= 0 || typeFromAmount === 'income';
+      var isExpense = typeRaw.indexOf('支出') >= 0 || typeFromAmount === 'expense';
+      var neutral = /不计收支|中性|不涉及|充值\/提现|充值提现/.test(typeRaw) || typeRaw === '/';
+      if (!typeRaw && !typeFromAmount) neutral = true;
       var failed = /失败|已关闭|已撤销|退款成功|全额退款|已退回|关闭/.test(statusRaw);
       var status = 'ok';
       if (neutral || failed || (!isIncome && !isExpense)) status = 'ignored';
