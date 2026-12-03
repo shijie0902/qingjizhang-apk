@@ -751,7 +751,7 @@
       menuItem('reimburse', '报销', '报') + menuItem('export', '导出', '导') +
     '</div></div>';
 
-    html += '<div class="card"><div class="section-head"><span>工具与设置</span><span>iCost 风格 v3</span></div><div class="grid-menu">' +
+    html += '<div class="card"><div class="section-head"><span>工具与设置</span><span></span></div><div class="grid-menu">' +
       menuItem('import', '账单导入', '入') + menuItem('backup', '备份', '备') + menuItem('search', '搜索', '搜') +
       menuItem('theme', '主题', '主') + menuItem('lock', '锁', '锁') + menuItem('receipt', '小票', '票') +
       menuItem('trash', '回收站', '回') + menuItem('settings', '设置', '设') +
@@ -1266,13 +1266,48 @@
             logger: function (m) { if (onProgress) onProgress(m); }
           }).then(function (w) {
             ui.ocrWorker = w;
-            resolve(w);
-          }).catch(reject);
+            if (w.setParameters) {
+              return w.setParameters({
+                tessedit_pageseg_mode: '11',
+                preserve_interword_spaces: '1',
+                user_defined_dpi: '300'
+              }).then(function () { return w; }).catch(function () { return w; });
+            }
+            return w;
+          }).then(function (w) { resolve(w); }).catch(reject);
         } catch (e) { reject(e); }
       }
       if (window.Tesseract && window.Tesseract.createWorker) create();
       else loadOcrScript(OCR_CDNS, 0, function (err) { if (err) reject(err); else create(); });
     });
+  }
+
+  /* 截图预处理：放大 + 灰度二值化，提升手机截图 OCR 识别率 */
+  function preprocessOcrImage(dataUrl, cb) {
+    var img = new Image();
+    img.onload = function () {
+      try {
+        var scale = Math.min(3, Math.max(1.6, 1400 / img.width));
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        var ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        var im = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        var d = im.data;
+        for (var i = 0; i < d.length; i += 4) {
+          var g = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+          var v = g > 190 ? 255 : 0;
+          d[i] = d[i + 1] = d[i + 2] = v;
+        }
+        ctx.putImageData(im, 0, 0);
+        cb(canvas.toDataURL('image/png'));
+      } catch (e) { cb(dataUrl); }
+    };
+    img.onerror = function () { cb(dataUrl); };
+    img.src = dataUrl;
   }
 
   function sheetOcr() {
@@ -1321,10 +1356,17 @@
       var el = document.getElementById('ocrProgressText');
       if (el) el.textContent = txt;
     }).then(function (worker) {
-      ui.form.ocrProgress = '正在识别截图…';
+      ui.form.ocrProgress = '正在处理截图…';
       var el = document.getElementById('ocrProgressText');
       if (el) el.textContent = ui.form.ocrProgress;
-      return worker.recognize(ui.form.ocrImage);
+      return new Promise(function (resolve) {
+        preprocessOcrImage(ui.form.ocrImage, function (processed) {
+          ui.form.ocrProgress = '正在识别截图…';
+          var el2 = document.getElementById('ocrProgressText');
+          if (el2) el2.textContent = ui.form.ocrProgress;
+          resolve(worker.recognize(processed));
+        });
+      });
     }).then(function (res) {
       var text = res && res.data && res.data.text ? res.data.text : '';
       ui.form.ocrText = text;

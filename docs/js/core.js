@@ -874,13 +874,13 @@
 
   /* ============ 截图 OCR 文字 -> 记账字段 ============ */
   function parseOcrText(text) {
-    var s = String(text || '').replace(/\r/g, '');
+    var s = String(text || '').replace(/\r/g, '').replace(/[−–—－]/g, '-');
     var lines = s.split('\n').map(function (x) { return x.trim(); }).filter(function (x) { return !!x; });
-    var joined = lines.join(' ');
+    var joined = lines.join(' ').replace(/(\d)\s+(?=\d)/g, '$1');
 
     function pickAmount() {
       var pats = [
-        /(?:实付|支付金额|付款金额|交易金额|金额合计|合计|金额|支付)[^0-9\-]{0,10}(-?\d[\d,]*\.\d{2})/,
+        /(?:实付金额|实付|支付金额|付款金额|交易金额|金额合计|合计|金额|支付)[^0-9\-]{0,10}(-?\d[\d,]*\.\d{2})/,
         /[¥￥]\s*(-?\d[\d,]*\.\d{2})/,
         /(-?\d[\d,]*\.\d{2})/
       ];
@@ -896,7 +896,7 @@
 
     function pickMerchant() {
       var pats = [
-        /(?:商户名称|商家名称|收款方|交易对方|商户|商家)[:：\s]*([\u4e00-\u9fa5A-Za-z0-9·（）()]{2,24})/,
+        /(?:商户全称|商家全称|商户名称|商家名称|收款方|交易对方|商户|商家)[:：\s]*([\u4e00-\u9fa5A-Za-z0-9·（）()]{2,24})/,
         /(?:支付给|付款给|消费于)[:：\s]*([\u4e00-\u9fa5A-Za-z0-9·（）()]{2,24})/
       ];
       for (var i = 0; i < pats.length; i++) {
@@ -916,10 +916,15 @@
       var h = now.getHours(), mi = now.getMinutes();
       var tm = joined.match(/(\d{1,2}):(\d{2})/);
       if (tm) { h = Number(tm[1]); mi = Number(tm[2]); }
-      var m = joined.match(/(20\d{2})[-/年.](\d{1,2})[-/月.](\d{1,2})/);
+      var m = joined.match(/(20\d{2})\s*[-/年.]\s*(\d{1,2})\s*[-/月.]\s*(\d{1,2})/);
       if (m) {
         var ts = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), h, mi, 0, 0).getTime();
         if (isFinite(ts)) return ts;
+      }
+      var m2 = joined.match(/(?:^|\s)(\d{1,2})\s*月\s*(\d{1,2})\s*日/);
+      if (m2) {
+        var ts2 = new Date(now.getFullYear(), Number(m2[1]) - 1, Number(m2[2]), h, mi, 0, 0).getTime();
+        if (isFinite(ts2)) return ts2;
       }
       if (/昨天/.test(joined)) {
         var y = new Date(Date.now() - 86400000);
