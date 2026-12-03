@@ -1242,14 +1242,16 @@
   function sheetImport() {
     var source = ui.form.importSource || 'auto';
     var autoOn = ui.form.autoClassify !== false;
-    var html = '<div class="sheet-title">导入微信 / 支付宝账单</div>' +
-      '<div class="notice" style="margin-top:0">从微信或支付宝导出账单 CSV，粘贴内容或选择文件。系统自动识别收支、智能分类、跳过重复。</div>' +
+    var html = '<div class="sheet-title">导入账单（微信 / 支付宝 / 美团 / 抖音 / 京东）</div>' +
+      '<div class="notice" style="margin-top:0">支持五个平台导出的账单 CSV。粘贴内容或选择文件，自动识别收支、智能分类、跳过中性交易和重复账单。</div>' +
       '<div class="field"><label>账单来源</label><select data-form-field="importSource">' +
         opt('auto', '自动识别（推荐）', source) + opt('wechat', '微信支付', source) +
-        opt('alipay', '支付宝', source) + opt('generic', '通用/本应用 CSV', source) +
+        opt('alipay', '支付宝', source) + opt('meituan', '美团', source) +
+        opt('douyin', '抖音', source) + opt('jd', '京东', source) +
+        opt('generic', '通用/本应用 CSV', source) +
       '</select></div>' +
       '<div class="field"><label>智能分类</label><button data-action="toggleAutoClassify" class="reimburse-btn ' + (autoOn ? 'on' : '') + '">' + (autoOn ? '已开启 · 自动匹配分类' : '已关闭 · 全部归入其他') + '</button></div>' +
-      '<textarea data-form-field="importText" placeholder="粘贴账单 CSV 内容。&#10;微信：我 → 服务 → 钱包 → 账单 → 常见问题 → 下载账单&#10;支付宝：账单 → 右上角 → 开具交易流水证明" style="width:100%;height:120px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px;background:var(--card);color:var(--text);margin-top:10px">' + C.esc(ui.form.importText || '') + '</textarea>' +
+      '<textarea data-form-field="importText" placeholder="粘贴账单 CSV 内容。&#10;微信：我 → 服务 → 钱包 → 账单 → 常见问题 → 下载账单&#10;支付宝：账单 → 右上角 → 开具交易流水证明&#10;美团：我的 → 我的钱包 → 账单 → 导出账单&#10;抖音：我 → 我的钱包 → 账单 → 导出明细&#10;京东：我的 → 账单/交易流水 → 导出 CSV" style="width:100%;height:140px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px;background:var(--card);color:var(--text);margin-top:10px">' + C.esc(ui.form.importText || '') + '</textarea>' +
       '<input type="file" id="importFile" accept=".csv,text/csv,.txt" style="display:none">' +
       '<div style="display:flex;gap:10px;margin-top:10px">' +
         '<button class="ghost-btn" style="flex:1" data-action="pickImportFile">选择 CSV 文件</button>' +
@@ -1259,7 +1261,8 @@
       var p = ui.form.importPreview;
       var okRows = p.rows.filter(function (r) { return r.status === 'ok'; });
       var ignored = p.rows.length - okRows.length;
-      html += '<div class="section-head"><span>识别结果 · ' + (p.format === 'wechat' ? '微信' : (p.format === 'alipay' ? '支付宝' : '通用')) + '</span><span>' + okRows.length + ' 笔可导入</span></div>';
+      var fmtName = { wechat: '微信', alipay: '支付宝', meituan: '美团', douyin: '抖音', jd: '京东', generic: '通用' }[p.format] || '通用';
+      html += '<div class="section-head"><span>识别结果 · ' + fmtName + '</span><span>' + okRows.length + ' 笔可导入</span></div>';
       html += '<div class="import-preview">';
       for (var i = 0; i < Math.min(okRows.length, 12); i++) {
         var r = okRows[i];
