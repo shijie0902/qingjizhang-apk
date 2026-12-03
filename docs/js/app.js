@@ -69,7 +69,7 @@
       categoryId: defaultCategoryId(ui.addMode),
       accountId: d.settings.defaultAccountId || (d.accounts[0] && d.accounts[0].id) || null,
       toAccountId: d.accounts[1] && d.accounts[1].id || null,
-      occurredAt: Date.now(),
+      occurredAt: defaultOccurredAt(),
       note: '',
       tags: [],
       reimburse: 'none',
@@ -100,6 +100,25 @@
   function toLocalInput(ts) {
     var d = new Date(ts);
     return d.getFullYear() + '-' + C.pad(d.getMonth() + 1) + '-' + C.pad(d.getDate()) + 'T' + C.pad(d.getHours()) + ':' + C.pad(d.getMinutes());
+  }
+
+  /* 新增账单默认日期：跟随明细页选中的日期，时间沿用当前时钟 */
+  function defaultOccurredAt() {
+    var day = ui.selectedDay || C.dayKey(Date.now());
+    var p = String(day).split('-');
+    if (p.length !== 3) return Date.now();
+    var now = new Date();
+    var ts = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]),
+      now.getHours(), now.getMinutes(), 0, 0).getTime();
+    return isFinite(ts) ? ts : Date.now();
+  }
+
+  function refreshDateHint() {
+    var dh = document.getElementById('dateHint');
+    if (!dh) return;
+    var ok = ui.selectedDay && ui.selectedDay !== C.dayKey(Date.now()) &&
+      C.dayKey(ui.draft.occurredAt) === ui.selectedDay;
+    dh.textContent = ok ? ('已按明细页选中的日期 ' + ui.selectedDay.slice(5).replace('-', '/') + ' 自动填入，可手动修改') : '';
   }
 
   function toast(msg) {
@@ -592,10 +611,17 @@
       '</div>';
     }
 
+    var dateHintHTML = '';
+    if (!ui.editingId && ui.selectedDay && ui.selectedDay !== C.dayKey(Date.now()) &&
+        C.dayKey(d.occurredAt) === ui.selectedDay) {
+      dateHintHTML = '<div id="dateHint" class="cat-hint">已按明细页选中的日期 ' +
+        C.esc(ui.selectedDay.slice(5).replace('-', '/')) + ' 自动填入，可手动修改</div>';
+    }
     html += '<div class="card">' +
       (d.type !== 'transfer' ? '<div class="form-row"><label>账户</label><select data-draft-field="accountId">' + accounts.map(function (a) { return opt(a.id, a.name, d.accountId); }).join('') + '</select></div>' : '') +
       '<div class="form-row"><label>账本</label><select data-draft-field="bookId">' + C.activeList(uid, 'books').filter(function (b) { return !b.archived; }).map(function (b) { return opt(b.id, b.name, d.bookId); }).join('') + '</select></div>' +
       '<div class="form-row"><label>日期时间</label><input type="datetime-local" data-draft-field="occurredAt" value="' + toLocalInput(d.occurredAt) + '"></div>' +
+      dateHintHTML +
       '<div class="form-row"><label>币种</label><select data-draft-field="currency">' + C.CURRENCIES.map(function (c) { return opt(c.code, c.code + ' ' + c.name, d.currency); }).join('') + '</select></div>' +
       (d.currency !== 'CNY' ? '<div class="form-row"><label>汇率(折人民币)</label><input type="number" step="0.0001" min="0" data-draft-field="exchangeRate" value="' + (d.exchangeRate || 1) + '"></div><div class="cat-hint">金额栏填原币金额，保存后按此汇率折算记账。汇率请自行确认。</div>' : '') +
       '<div class="form-row"><label>备注</label><input type="text" maxlength="50" data-draft-field="note" placeholder="选填，输入商户名可自动分类" value="' + C.esc(d.note) + '"></div>' +
@@ -1655,7 +1681,7 @@
     if (a === 'clearData') {
       confirmDo('将清除本机全部账号与账单，且不可恢复。确定吗？', function () {
         localStorage.removeItem(C.STORAGE_KEY);
-        C.load(); resetDraft('expense'); ui.tab = 'list'; ui.month = C.monthKey(Date.now());
+        C.load(); ui.selectedDay = C.dayKey(Date.now()); resetDraft('expense'); ui.tab = 'list'; ui.month = C.monthKey(Date.now());
         closeSheet(); toast('本机数据已清除'); render();
       }); return;
     }
@@ -1898,6 +1924,7 @@
       if (draftField === 'occurredAt') v = new Date(v.replace(' ', 'T')).getTime() || Date.now();
       if (draftField === 'exchangeRate') v = parseFloat(v) || 1;
       ui.draft[draftField] = v;
+      if (draftField === 'occurredAt') refreshDateHint();
       /* 备注输入时局部刷新智能分类提示，不整页重渲染以免丢失焦点 */
       if (draftField === 'note') {
         var holder = document.getElementById('smartCatHolder');
@@ -1928,6 +1955,7 @@
       if (draftField === 'occurredAt') v = new Date(v.replace(' ', 'T')).getTime() || Date.now();
       if (draftField === 'exchangeRate') v = parseFloat(v) || 1;
       ui.draft[draftField] = v;
+      if (draftField === 'occurredAt') refreshDateHint();
       if (draftField === 'currency') render();
       return;
     }
