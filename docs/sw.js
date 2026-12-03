@@ -2,7 +2,7 @@
  * 网络优先：有网拿最新，断网用缓存。
  * 自动更新：install 时 skipWaiting，activate 时清理旧缓存并 claim 客户端。
  */
-var CACHE_VERSION = 'qingjizhang-v6';
+var CACHE_VERSION = 'qingjizhang-v8';
 var CACHE_NAME = CACHE_VERSION + '-cache';
 var SHELL = [
   './',
